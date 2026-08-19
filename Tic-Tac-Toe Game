@@ -1,0 +1,140 @@
+import math
+
+class TicTacToeGame:
+    def __init__(self):
+        self.board = [" " for _ in range(9)]
+
+    def print_board(self):
+        print()
+        for i in range(3):
+            print(f" {self.board[3*i]} | {self.board[3*i+1]} | {self.board[3*i+2]} ")
+            if i < 2:
+                print("-----------")
+        print()
+
+    def print_instructions(self):
+        print("Position mapping on the board (0 to 8):")
+        print(" 0 | 1 | 2 ")
+        print("-----------")
+        print(" 3 | 4 | 5 ")
+        print("-----------")
+        print(" 6 | 7 | 8 \n")
+
+    def available_moves(self):
+        return [i for i, spot in enumerate(self.board) if spot == " "]
+
+    def is_winner(self, letter):
+        win_conditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],  # Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],  # Columns
+            [0, 4, 8], [2, 4, 6]              # Diagonals
+        ]
+        for cond in win_conditions:
+            if all(self.board[i] == letter for i in cond):
+                return True
+        return False
+
+    def is_board_full(self):
+        return " " not in self.board
+
+    def make_move(self, position, letter):
+        if self.board[position] == " ":
+            self.board[position] = letter
+            return True
+        return False
+
+
+def minimax_alpha_beta(game, depth, alpha, beta, is_maximizing, ai_letter, human_letter):
+    """
+    Minimax algorithm with Alpha-Beta pruning to find the optimal AI move.
+    """
+    if game.is_winner(ai_letter):
+        return 10 - depth, None
+    if game.is_winner(human_letter):
+        return depth - 10, None
+    if game.is_board_full():
+        return 0, None
+
+    if is_maximizing:
+        max_eval = -math.inf
+        best_move = None
+        for move in game.available_moves():
+            game.board[move] = ai_letter
+            eval, _ = minimax_alpha_beta(game, depth + 1, alpha, beta, False, ai_letter, human_letter)
+            game.board[move] = " "  # Undo move
+            if eval > max_eval:
+                max_eval = eval
+                best_move = move
+            alpha = max(alpha, eval)
+            if beta <= alpha:
+                break
+        return max_eval, best_move
+    else:
+        min_eval = math.inf
+        best_move = None
+        for move in game.available_moves():
+            game.board[move] = human_letter
+            eval, _ = minimax_alpha_beta(game, depth + 1, alpha, beta, True, ai_letter, human_letter)
+            game.board[move] = " "  # Undo move
+            if eval < min_eval:
+                min_eval = eval
+                best_move = move
+            beta = min(beta, eval)
+            if beta <= alpha:
+                break
+        return min_eval, best_move
+
+
+def play_game():
+    print("=== WELCOME TO UNBEATABLE TIC-TAC-TOE ===")
+    game = TicTacToeGame()
+    game.print_instructions()
+
+    # Choose letters
+    human_letter = input("Choose your letter (X or O): ").upper()
+    while human_letter not in ["X", "O"]:
+        human_letter = input("Invalid choice. Choose X or O: ").upper()
+    
+    ai_letter = "O" if human_letter == "X" else "X"
+    print(f"\nYou are '{human_letter}', AI is '{ai_letter}'. Let's begin!\n")
+
+    current_turn = "X"  # 'X' always goes first in Tic-Tac-Toe
+
+    while not game.is_board_full():
+        game.print_board()
+
+        if current_turn == human_letter:
+            try:
+                move = int(input(f"Your turn ({human_letter}). Enter move position (0-8): "))
+                if move not in game.available_moves():
+                    print("Invalid move or spot already taken. Try again.")
+                    continue
+            except ValueError:
+                print("Please enter a valid integer between 0 and 8.")
+                continue
+            
+            game.make_move(move, human_letter)
+            if game.is_winner(human_letter):
+                game.print_board()
+                print("Congratulations! You beat the unbeatable AI!")
+                break
+            current_turn = ai_letter
+        else:
+            print(f"AI ({ai_letter}) is thinking...")
+            _, best_move = minimax_alpha_beta(game, 0, -math.inf, math.inf, True, ai_letter, human_letter)
+            game.make_move(best_move, ai_letter)
+            print(f"AI chose position {best_move}")
+            
+            if game.is_winner(ai_letter):
+                game.print_board()
+                print("AI wins! Better luck next time.")
+                break
+            current_turn = human_letter
+
+    if not game.is_winner(human_letter) and not game.is_winner(ai_letter) and game.is_board_full():
+        game.print_board()
+        print("It's a tie!")
+
+
+if __name__ == "__main__":
+    play_game()
